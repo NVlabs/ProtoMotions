@@ -91,3 +91,49 @@ def test_mujoco_friction_targets_character_geoms_only():
         simulator.model.geom_friction[:, 1:],
         [[0.01, 0.02], [0.03, 0.04], [0.05, 0.06], [0.07, 0.08]],
     )
+
+
+def _newton_config(default_robot_friction: float) -> SimulatorConfig:
+    return SimulatorConfig(
+        _target_="protomotions.simulator.newton.simulator.NewtonSimulator",
+        w_last=True,
+        headless=True,
+        num_envs=1,
+        sim=SimParams(),
+        experiment_name="unit",
+        default_robot_friction=default_robot_friction,
+    )
+
+
+def test_default_combine_mode_is_max_and_reaches_newton_unconverted():
+    assert TerrainSimConfig().combine_mode is CombineMode.MAX
+    terrain = TerrainConfig()
+    simulator = _newton_config(0.5)
+
+    adjusted_terrain, adjusted_simulator = convert_friction_for_simulator(
+        terrain, simulator
+    )
+
+    assert adjusted_terrain is terrain
+    assert adjusted_simulator is simulator
+
+
+def test_friction_conversion_refuses_a_request_below_the_robot_baseline():
+    """Newton combines only by MAX. Robot 0.7 on terrain 0.4 under AVERAGE asks for
+    0.55; without a friction range the robot keeps 0.7, which MAX cannot lower, so
+    the request is refused when the configs are converted instead of quietly
+    combining to 0.7."""
+    terrain = TerrainConfig(
+        sim_config=TerrainSimConfig(
+            static_friction=0.4, dynamic_friction=0.4, combine_mode=CombineMode.AVERAGE
+        )
+    )
+
+    with pytest.raises(ValueError) as refusal:
+        convert_friction_for_simulator(terrain, _newton_config(0.7))
+
+    message = str(refusal.value)
+    requested = (0.7 + 0.4) / 2
+    assert "static friction effective range mismatch" in message
+    assert f"Expected ({requested}, {requested}), got (0.7, 0.7)" in message
+    assert "set combine_mode=max or configure a friction range" in message

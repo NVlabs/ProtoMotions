@@ -419,38 +419,59 @@ reference motion's first frame.  This prevents the policy from relying on a
 perfect starting pose.
 
 
-Automatic Friction Combine Mode Conversion
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Friction Combine Mode
+~~~~~~~~~~~~~~~~~~~~~
 
-Physics engines combine robot and terrain friction differently. Two backends
-have a fixed combine mode, and those are the two ProtoMotions converts for:
+``terrain.sim_config.combine_mode`` selects how a robot shape's friction and
+the terrain's friction combine at a contact. The default is ``MAX`` on every
+backend, ``max(robot, terrain)``. Robot shapes start at
+``simulator.default_robot_friction``; friction randomization overrides that
+baseline on the selected bodies (IsaacGym applies the sampled value to every
+shape of the robot; its API exposes no per-body mapping).
 
-* **IsaacGym**: fixed ``AVERAGE`` -- effective friction is
-  ``(robot + terrain) / 2``. Converted.
-* **Newton**: fixed ``MAX`` -- effective friction is ``max(robot, terrain)``.
-  Converted.
-* **IsaacLab**: applies the combine mode written in the terrain config, so
-  there is nothing to convert.
-* **MuJoCo**: no conversion. The backend sets the robot's own geoms to
-  ``simulator.default_robot_friction`` and does not touch the floor.
+* **IsaacLab (PhysX)** applies whichever mode the terrain config names, to
+  friction and restitution alike. Nothing is converted.
+* **Newton** combines only by ``MAX``, so the default reaches it unchanged.
+  Any other requested mode is converted.
+* **IsaacGym** combines only by ``AVERAGE`` (PhysX's default, which IsaacGym
+  does not expose), so every other mode, the default included, is converted.
+* **MuJoCo** skips the conversion. The backend sets the robot's own geoms to
+  ``simulator.default_robot_friction`` and leaves the floor at MuJoCo's
+  default sliding friction of ``1.0``, so the contact uses ``max(robot, 1.0)``
+  regardless of the configured terrain friction or combine mode.
 
-``convert_friction_for_simulator()`` runs once, when the components are built.
-For IsaacGym and Newton it rewrites the terrain friction, and the friction
-domain-randomization ranges if any, so that the configured effective friction
-is preserved under that backend's combine mode. For IsaacLab and MuJoCo it
-returns the configs unchanged.
+``convert_friction_for_simulator()`` runs once, when the components are built,
+for the two fixed-mode backends. It rewrites the terrain friction, and the
+friction randomization ranges if any, so that the backend's rule reproduces
+the effective friction the configuration asked for, and the converted config
+records the backend's mode so that loading it does not convert again.
 
-**How it works** when the target backend combines with ``MAX`` (Newton):
+With a friction range the robot's range is rewritten as well, so both ends of
+the requested effective range are reproduced exactly. On IsaacLab and Newton
+randomization keeps its body selection: unselected bodies keep the baseline,
+so moving the shared terrain changes their contact too. Without a friction
+range (no randomization block, or one that randomizes only restitution) every
+robot shape keeps its baseline and only the terrain can move. ``MAX`` cannot
+bring a contact below the robot's coefficient and ``AVERAGE`` cannot bring it
+below half of it, so a request the terrain alone cannot reproduce is refused
+when the environment is built, before the simulator is constructed: robot
+``0.7`` with terrain ``0.4`` under ``AVERAGE`` asks Newton for ``0.55`` and
+would get ``0.7``. Use ``MAX`` or configure a friction range. Restitution
+stays within ``[0, 1]``: a terrain restitution above ``0.5`` under ``MAX``
+would need more than ``1.0`` to reproduce on IsaacGym and is refused too.
 
-1. Character shape friction is set from ``simulator.default_robot_friction``
-2. Terrain friction is adjusted to preserve the configured effective value
-3. Domain-randomized character friction overrides the baseline for selected bodies
+For example, with robot friction ``0.4`` and terrain friction ``0.7``, ``MAX``
+gives ``0.7`` on IsaacLab and Newton natively; IsaacGym's terrain is moved to
+``1.0`` so that ``(0.4 + 1.0) / 2`` reproduces it. Requesting ``AVERAGE``
+gives ``0.55`` on IsaacLab and IsaacGym natively; Newton's terrain is moved to
+``0.55``, which stays above the robot's ``0.4`` under ``MAX``. MuJoCo's floor
+stays at ``1.0``, so it matches neither; that is one of the differences a
+sim2sim check exercises.
 
-This keeps the configured character friction explicit even when domain
-randomization is disabled. Between IsaacGym, IsaacLab and Newton the same
-experiment config therefore gives the same effective friction without edits.
-MuJoCo is the exception: the floor keeps whatever friction the MJCF gives it,
-which is one of the differences a sim2sim check exercises.
+A shipped bundle records the mode it trained with in ``resolved_configs.json``,
+so loading one is unaffected by the default. The SOMA bundles trained under
+``AVERAGE`` and carry ``terrain.sim_config.combine_mode=average`` as a
+regeneration override in their ``config.yaml``.
 
 
 L2C2 Smoothness Regularization

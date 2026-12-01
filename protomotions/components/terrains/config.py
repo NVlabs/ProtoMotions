@@ -55,8 +55,14 @@ class TerrainSimConfig:
         metadata={"help": "Height offset for terrain (negative = lower)."}
     )
     combine_mode: CombineMode = field(
-        default=CombineMode.AVERAGE,
-        metadata={"help": "How to combine friction values between objects."}
+        default=CombineMode.MAX,
+        metadata={
+            "help": "How robot and terrain friction combine at a contact. The default "
+            "MAX is honoured on every backend: IsaacLab applies the configured mode, "
+            "Newton combines only by MAX and IsaacGym only by AVERAGE, and the "
+            "terrain is converted for those two; MuJoCo combines by max natively and "
+            "skips the conversion."
+        },
     )
 
 
