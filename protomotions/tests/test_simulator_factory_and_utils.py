@@ -301,11 +301,25 @@ def test_convert_friction_for_combine_mode_preserves_effective_ranges():
         terrain,
         None,
         CombineMode.MAX,
-        default_robot_friction=1.2,
+        default_robot_friction=0.6,
         default_robot_restitution=0.1,
     )
     assert no_dr_terrain.combine_mode is CombineMode.MAX
+    assert no_dr_terrain.static_friction == pytest.approx(0.8)
+    assert no_dr_terrain.dynamic_friction == pytest.approx(0.7)
+    assert no_dr_terrain.restitution == pytest.approx(0.15)
     assert no_dr_friction is None
+
+    # Without randomization the robot keeps its baseline; MAX cannot lower 1.2 to
+    # the requested 1.1.
+    with pytest.raises(ValueError, match="configure a friction range"):
+        convert_friction_for_combine_mode(
+            terrain,
+            None,
+            CombineMode.MAX,
+            default_robot_friction=1.2,
+            default_robot_restitution=0.1,
+        )
 
 
 def test_convert_friction_for_combine_mode_rejects_mismatched_conversion(monkeypatch):
@@ -329,6 +343,7 @@ def test_convert_friction_for_combine_mode_rejects_mismatched_conversion(monkeyp
         expected_dynamic,
         expected_restitution,
         target_mode,
+        **fixed_robots,
     ):
         return TerrainSimConfig(
             static_friction=9.0,
@@ -469,6 +484,19 @@ def test_convert_friction_for_simulator_maps_partial_ranges(
         domain_randomization=DomainRandomizationConfig(friction=friction),
     )
 
+    no_friction_range = not ({"static", "dynamic"} & set(configured_fields))
+    if (
+        simulator_name == "newton"
+        and source_mode is not target_mode
+        and no_friction_range
+    ):
+        # Without a friction range every robot shape keeps the baseline 1.0; the
+        # dynamic ground 0.8 asks for less under every other rule, which MAX cannot
+        # give.
+        with pytest.raises(ValueError, match="configure a friction range"):
+            convert_friction_for_simulator(terrain, simulator)
+        return
+
     adjusted_terrain, adjusted_simulator = convert_friction_for_simulator(
         terrain, simulator
     )
@@ -483,7 +511,23 @@ def test_convert_friction_for_simulator_maps_partial_ranges(
         if field_name == "restitution":
             target_range = adjusted_friction.restitution_range
         assert (target_range is None) is (source_range is None)
+        target_ground = (
+            adjusted_terrain.sim_config.restitution
+            if field_name == "restitution"
+            else getattr(adjusted_terrain.sim_config, f"{field_name}_friction")
+        )
         if source_range is None:
+            if no_friction_range and field_name != "restitution":
+                # The robot keeps its baseline 1.0 and the terrain alone reproduces
+                # the contact (IsaacGym's AVERAGE reaches every value asked here).
+                baseline = (1.0, 1.0)
+                assert _compute_effective_friction_range(
+                    baseline, target_ground, target_mode
+                ) == pytest.approx(
+                    _compute_effective_friction_range(
+                        baseline, ground_values[field_name], source_mode
+                    )
+                )
             continue
 
         source_effective = _compute_effective_friction_range(
@@ -492,11 +536,7 @@ def test_convert_friction_for_simulator_maps_partial_ranges(
             source_mode,
         )
         target_effective = _compute_effective_friction_range(
-            target_range,
-            getattr(adjusted_terrain.sim_config, f"{field_name}_friction", None)
-            if field_name != "restitution"
-            else adjusted_terrain.sim_config.restitution,
-            target_mode,
+            target_range, target_ground, target_mode
         )
         assert target_range[0] >= 0.0
         assert target_effective == pytest.approx(source_effective)
@@ -527,3 +567,40 @@ def test_isaaclab_keeps_source_combine_mode_and_partial_ranges(source_mode):
 
     assert adjusted_terrain is terrain
     assert adjusted_simulator is simulator
+
+
+def test_restitution_only_randomization_keeps_the_friction_baseline():
+    """A block that randomizes only restitution leaves every robot shape at the
+    friction baseline, exactly like no block: the terrain alone carries the friction
+    conversion and the block's friction ranges stay omitted, while its restitution
+    range is rewritten for the target mode."""
+    terrain = TerrainSimConfig(
+        static_friction=1.0,
+        dynamic_friction=0.8,
+        restitution=0.2,
+        combine_mode=CombineMode.AVERAGE,
+    )
+    friction = FrictionDomainRandomizationConfig(
+        body_indices=[0],
+        static_friction_range=None,
+        dynamic_friction_range=None,
+        restitution_range=(0.0, 0.4),
+    )
+
+    adjusted_terrain, adjusted_friction = convert_friction_for_combine_mode(
+        terrain, friction, CombineMode.MAX, default_robot_friction=0.6
+    )
+    assert adjusted_terrain.combine_mode is CombineMode.MAX
+    assert adjusted_terrain.static_friction == pytest.approx(0.8)
+    assert adjusted_terrain.dynamic_friction == pytest.approx(0.7)
+    assert adjusted_terrain.restitution == pytest.approx(0.1)
+    assert adjusted_friction.body_indices == [0]
+    assert adjusted_friction.static_friction_range is None
+    assert adjusted_friction.dynamic_friction_range is None
+    assert adjusted_friction.restitution_range == pytest.approx((0.1, 0.3))
+
+    # The baseline 1.2 sits above the requested 1.1 and 1.0; MAX cannot lower it.
+    with pytest.raises(ValueError, match="configure a friction range"):
+        convert_friction_for_combine_mode(
+            terrain, friction, CombineMode.MAX, default_robot_friction=1.2
+        )

@@ -117,6 +117,9 @@ SPECS: List[BundleSpec] = [
         batch_size=16384,
         experiment_name="soma23_fsq_tracker",
         provenance_name="SOMA FSQ motion tracker",
+        # The tracker trained under AVERAGE, the default at the time; the default is
+        # MAX on every backend now, so the trained mode is restored as an override.
+        overrides=["terrain.sim_config.combine_mode=average"],
     ),
     BundleSpec(
         directory="data/pretrained_models/motion_tracker/anatomic_soma_bones_fsq",
@@ -128,6 +131,8 @@ SPECS: List[BundleSpec] = [
         batch_size=4096,
         experiment_name="anatomic_soma_fsq_tracker",
         provenance_name="Anatomical SOMA FSQ motion tracker",
+        # The anatomical weights trained under AVERAGE; the public default is MAX.
+        overrides=["terrain.sim_config.combine_mode=average"],
         # The run learned a per-clip std (one row per training clip); the recipe
         # ships a fixed std, so the table collapses to its mean row.
         collapse_per_motion_std=True,
@@ -145,8 +150,13 @@ SPECS: List[BundleSpec] = [
         # The old bundle trained with robot friction 0.5 (resolved_configs.yaml:
         # default_robot_friction: 0.5); the public mlp.py recipe leaves the default
         # 1.0, so the training knob is restored as an override. fsq.py sets 0.5 in the
-        # recipe itself, so soma_bones_fsq needs none.
-        overrides=["simulator.default_robot_friction=0.5"],
+        # recipe itself, so soma_bones_fsq needs none. Both trained under AVERAGE,
+        # the default at the time; the default is MAX now, so that mode is restored
+        # as an override too.
+        overrides=[
+            "simulator.default_robot_friction=0.5",
+            "terrain.sim_config.combine_mode=average",
+        ],
         secondary_checkpoints=[
             SecondaryCheckpoint(
                 source="last_lab.ckpt",
@@ -199,9 +209,12 @@ SPECS: List[BundleSpec] = [
         experiment_name="soma23_gpc_prior",
         provenance_name="SOMA GPC prior",
         # prior.py sets default_robot_friction = 0.5 in the recipe itself, so no
-        # override is needed. It requires --tracker-checkpoint (the frozen FSQ tracker
-        # whose decoder config it embeds); that directory's resolved_configs.json is
+        # friction override is needed; the prior trained under AVERAGE, the default
+        # at the time, so that mode is restored as an override now that the default
+        # is MAX. It requires --tracker-checkpoint (the frozen FSQ tracker whose
+        # decoder config it embeds); that directory's resolved_configs.json is
         # regenerated in the same release, so the build reads the v2 bundle.
+        overrides=["terrain.sim_config.combine_mode=average"],
         extra_args=[
             (
                 "--tracker-checkpoint",
@@ -221,8 +234,11 @@ SPECS: List[BundleSpec] = [
         experiment_name="anatomic_soma_gpc_prior",
         provenance_name="Anatomical SOMA GPC prior",
         # The recipe takes its world (actions, friction, randomization) from the
-        # anatomical tracker's recipe, so no override; the frozen tracker whose
-        # decoder it embeds is the shipped anatomical FSQ tracker.
+        # anatomical tracker's recipe, so no friction override; it trained under
+        # AVERAGE, the default at the time, so that mode is restored as an override
+        # now that the default is MAX. The frozen tracker whose decoder it embeds is
+        # the shipped anatomical FSQ tracker.
+        overrides=["terrain.sim_config.combine_mode=average"],
         extra_args=[
             (
                 "--tracker-checkpoint",

@@ -11,6 +11,8 @@
   "headless": true,
   "seed": 0,
   "torch_deterministic": false,
-  "overrides": [],
+  "overrides": [
+    "terrain.sim_config.combine_mode=average"
+  ],
   "create_config_only": true
 }

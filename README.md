@@ -56,37 +56,37 @@ Train a generative policy that chooses its own "move" to finish a task instead o
 </tr>
 </table>
 
-### 🏃 Large-Scale Motion Learning
+### 📈 Large-Scale and Scalable Motion Learning
 
-Train your fully physically simulated character to learn motion skills from the entire public [**AMASS**](https://amass.is.tue.mpg.de/) human animation dataset (**40+ hours**) within **12 hours** on 4 A100s.
-
-<p align="center">
-  <img src="data/static/smpl_mlp_094132.gif" alt="SMPL motion 1" height="180">
-  <img src="data/static/smpl_mlp_094428.gif" alt="SMPL motion 2" height="180">
-  <img src="data/static/smpl_mlp_095344.gif" alt="SMPL motion 3" height="180">
-  <img src="data/static/smpl_mlp_095848.gif" alt="SMPL motion 4" height="180">
-</p>
-
-### 📈 Scalable Multi-GPU Training
-
-Scale training to even larger datasets with each GPU handling a subset of motions. For example, we have trained with **24 A100s** with **13K motions** on each GPU with the [**BONES**](https://huggingface.co/datasets/bones-studio/seed) dataset in [**SOMA**](https://github.com/NVlabs/SOMA-X) skeleton format. Check out [Quick Start](https://nvlabs.github.io/ProtoMotions/getting_started/quickstart.html) and [SEED BVH Data Preparation](https://nvlabs.github.io/ProtoMotions/getting_started/seed_bvh_preparation.html) to play around with the dataset and pre-trained models today.
+Scale training across GPUs, with each GPU handling a subset of motions. For example, we have trained with **24 A100s** with **13K motions** on each GPU with the [**BONES-SEED**](https://bones.studio/datasets/seed) dataset in [**SOMA**](https://github.com/NVlabs/SOMA-X) skeleton format. Check out [Quick Start](https://nvlabs.github.io/ProtoMotions/getting_started/quickstart.html) and [SEED BVH Data Preparation](https://nvlabs.github.io/ProtoMotions/getting_started/seed_bvh_preparation.html) to play around with the dataset and pre-trained models today.
 
 <p align="center">
-  <img src="data/static/soma_regen_markers.gif" height="180">
-  <img src="data/static/soma_regen_2.gif" height="180">
-  <img src="data/static/soma_regen_3.gif" height="180">
-  <img src="data/static/soma_regen_5.gif" height="180">
+  <img src="data/static/anatomic_soma_walk.gif" alt="Anatomical SOMA walking with a translucent reference" height="180">
+  <img src="data/static/anatomic_soma_forward_roll.gif" alt="Anatomical SOMA forward safety roll with a translucent reference" height="180">
+  <img src="data/static/anatomic_soma_cartwheel.gif" alt="Anatomical SOMA cartwheel with a translucent reference" height="180">
+  <img src="data/static/anatomic_soma_jump.gif" alt="Anatomical SOMA jumping with a translucent reference" height="180">
 </p>
+
+<p align="center">
+  <img src="data/static/anatomic_soma_fall.gif" alt="Anatomical SOMA falling with a translucent reference" height="180">
+  <img src="data/static/anatomic_soma_handstand.gif" alt="Anatomical SOMA handstand with a translucent reference" height="180">
+  <img src="data/static/anatomic_soma_dance.gif" alt="Anatomical SOMA dancing with a translucent reference" height="180">
+  <img src="data/static/anatomic_soma_crouch.gif" alt="Anatomical SOMA crouching with a translucent reference" height="180">
+</p>
+
+The clips show the released anatomical SOMA FSQ tracker on BONES-SEED motions: blue is the simulated character; green is the translucent reference. Recordings use MuJoCo and IsaacLab.
 
 ### 🔄 One-Command Retargeting
 
-Transfer (retarget) the entire [AMASS](https://amass.is.tue.mpg.de/) dataset to your favorite robot with the built-in [**PyRoki**](https://github.com/chungmin99/pyroki)-based optimizer—in one command.
+Transfer (retarget) human motion to your favorite robot with the built-in [**PyRoki**](https://github.com/chungmin99/pyroki)-based optimizer—in one command.
 
 > **Note:** As of v3, we use [PyRoki](https://github.com/chungmin99/pyroki) for retargeting. Earlier versions used [Mink](https://github.com/kevinzakka/mink).
 
 <p align="center">
-  <img src="data/static/retargeting-g1.gif" alt="G1 retargeting" height="280">
+  <a href="data/static/g1_tracker_grid64.mp4"><img src="data/static/g1_tracker_grid64.gif" alt="A fixed-angle camera reveals 64 G1 tracker rollouts spawned in an eight-by-eight grid, moving along their recorded world trajectories with translucent reference motions" width="720"></a>
 </p>
+
+64 distinct G1 tracking examples from [BONES-SEED](https://bones.studio/datasets/seed): walking, jogging, jumping, crawling, acrobatics, dancing, waving, and bending. Each physical IsaacLab rollout and its green reference receive a fixed spawn offset, then retain their recorded world translation as a fixed-angle camera reveals the group. [Full-resolution video](data/static/g1_tracker_grid64.mp4).
 
 ### 🤖 Train Any Robot
 
@@ -99,32 +99,38 @@ Train your robot to perform AMASS motor skills in **12 hours**, by just changing
 
 ### 🔬 Sim2Sim Testing
 
-One-click test (`--simulator=isaacgym` → `--simulator=newton` → `--simulator=mujoco`) of robot control policies on **H1_2** or **G1** in different physics engines (NVIDIA Newton, MuJoCo CPU). Policies shown below only use observations you could actually get from real hardware.
+Run the same policy in **IsaacLab**, **Newton**, or **MuJoCo** by changing `--simulator`. Below, the same released G1 tracker follows matched BONES-SEED jump and dance references in all three backends, synchronized by simulation time. Each panel uses its simulator's native renderer—not Blender.
 
 <p align="center">
-  <img src="data/static/h12-g1-newton-sim2sim.gif" alt="H1_2/G1 sim2sim" height="280">
+  <a href="data/static/g1_sim2sim_native.mp4"><img src="data/static/g1_sim2sim_native.gif" alt="Synchronized G1 jumping and dancing in the native IsaacLab, Newton, and MuJoCo viewers, with the floor visible in each panel" width="832"></a>
 </p>
+
+[Full-resolution comparison](data/static/g1_sim2sim_native.mp4).
 
 ### 🤖 From Sim to Real
 
-Train in simulation, deploy on real hardware. ProtoMotions trains one General Tracking Policy on entire [**BONES-SEED**](https://huggingface.co/datasets/bones-studio/seed) dataset (~142K motions) and transfers directly to the Unitree G1 humanoid robot zero-shot.
+Train in simulation, deploy on real hardware. [**Metatron**](https://research.nvidia.com/labs/par/projects/metatron/) uses one frozen whole-body policy for steering, teleoperation, dynamic tracking, scene interaction, and recovery on the real Unitree G1.
 
 <p align="center">
-  <img src="data/static/g1_deploy_1.gif" alt="G1 deployment 1" height="240">
-  <img src="data/static/g1_deploy_2.gif" alt="G1 deployment 2" height="240">
-  <img src="data/static/real_robot_2.gif" alt="G1 real robot" height="240">
+  <img src="data/static/metatron_hardware_steering.gif" alt="Metatron steering the real G1" height="280">
+  <img src="data/static/metatron_hardware_spin.gif" alt="Metatron tracking a spin on the real G1" height="280">
+  <img src="data/static/metatron_hardware_kitchen.gif" alt="Human-operated Metatron kitchen teleoperation on the real G1" height="280">
+  <img src="data/static/metatron_hardware_recovery.gif" alt="Metatron recovering from the ground on the real G1" height="280">
 </p>
+
+Real-robot recordings from the [Metatron project page](https://research.nvidia.com/labs/par/projects/metatron/), shown at real-time speed. Kitchen interaction is human-operated teleoperation; safety rigs remain visible where used.
+
+Start with [**ProtoMotions deployment**](deployment/README.md). The supported ONNX exporter packages observation computation, normalization, policy inference, action processing, and the robot's forward kinematics into the graph, alongside an explicit input/action contract. A robot host supplies sensor readings and task goals rather than reimplementing the policy's observations.
+
+For execution, the **experimental C++20 runtime** provides MuJoCo and Unitree G1 backends, operator controls, a live metrics dashboard, a safety supervisor, and TensorRT policy/FK engine build and qualification tools. See the [**Metatron native deployment guide**](deployment/native/docs/metatron_v1_native.md). This is prototyping reference code, not a supported or physically qualified release artifact; passing simulation checks does not qualify a real robot.
 
 <p align="center">
-  <img src="data/static/sit-sim2real.gif" alt="G1 sitting on furniture from scene boxes and body goals, in MuJoCo and on the real robot" width="400">
-  <img src="data/static/run-sim2real.gif" alt="Real G1 steering in different directions" width="400">
+  <a href="data/static/deployment_dashboard.png"><img src="data/static/deployment_dashboard.png" alt="ProtoMotions deployment dashboard displaying recorded MuJoCo motion-tracking telemetry" width="832"></a>
 </p>
 
-Our deployment pipeline exports a single ONNX model (with observation computation baked in), so deployment frameworks only need to provide raw sensor signals — no need to rewrite obs functions or match training internals. We tested on the Unitree G1 via the brilliant [**RoboJuDo**](https://github.com/HansZ8/RoboJuDo) framework, adding just one policy file with no mandatory changes to RoboJuDo core.
+The [deployment dashboard](deployment/native/docs/metatron_v1_teleop_metrics.md) displays task state, tracking errors, joint diagnostics, and timing. This screenshot shows recorded MuJoCo simulation telemetry, not hardware measurements or a hardware performance claim.
 
-📖 [**Full Deployment Tutorial**](https://nvlabs.github.io/ProtoMotions/tutorials/workflows/g1_deployment.html) — from data preparation to real robot, fully reproducible.
-
-Large generative policies such as Metatron are a different deployment problem from a small tracking network: a transformer with several hundred megabytes of weights has to return a command within its policy period, every step, so latency has to be engineered end to end instead of left to a general-purpose Python stack. For that we also prototype our own deployment runtime: a standalone C++ runtime with MuJoCo and Unitree G1 backends, a safety supervisor, a policy mapping workflow, and a TensorRT build and qualification pipeline. See [**Deployment runtime (experimental)**](deployment/README.md). That folder is prototyping reference code for people building their own deployment path, not a supported release artifact.
+The [**RoboJuDo tracker deployment tutorial**](https://nvlabs.github.io/ProtoMotions/tutorials/workflows/g1_deployment.html) remains available as an alternative integration with an external deployment framework.
 
 ### 🎨 High-Fidelity Rendering
 

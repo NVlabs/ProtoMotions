@@ -7,6 +7,55 @@ Unreleased
 Record changes for the next release in this section. Move completed entries
 into a dated release section when the release is published.
 
+November 30, 2026
+-----------------
+
+The following changes are included in this release:
+
+Simulators and Physics
+~~~~~~~~~~~~~~~~~~~~~~
+
+* **MAX is the default friction combine mode.** ``TerrainSimConfig`` defaults
+  to ``MAX`` on every backend. IsaacLab applies it natively, Newton combines
+  only by that rule, and IsaacGym, which combines only by ``AVERAGE``, has its
+  terrain rewritten so the contact reproduces it. A request a fixed-mode
+  backend cannot reproduce without a friction range (the robot baseline above
+  the effective friction ``AVERAGE`` asks of Newton) is refused when the
+  environment is built, instead of silently combining to the baseline. Recipes
+  that pin a mode keep it, and the five shipped SOMA bundles, which trained
+  under ``AVERAGE``, record that mode as a regeneration override. A recipe that
+  relied on the old default trains against a different contact now: robot
+  friction ``0.5`` on terrain ``1.0`` gives ``1.0``, not ``0.75``.
+
+* Fixed-mode friction conversion now verifies the effective contact even when
+  domain randomization is absent or randomizes only restitution. Impossible
+  friction requests and converted restitution outside ``[0, 1]`` fail during
+  environment construction instead of silently changing the requested contact.
+  See :doc:`tutorials/workflows/domain_randomization`.
+
+Pretrained Models
+~~~~~~~~~~~~~~~~~
+
+* The five shipped SOMA tracker/prior bundles record their original
+  ``AVERAGE`` friction mode in the regeneration settings. Model weights and
+  ``resolved_configs.json`` files are unchanged; loading or resuming the saved
+  bundles retains their trained contact configuration.
+
+Documentation and Media
+~~~~~~~~~~~~~~~~~~~~~~~
+
+* The README shows anatomical SOMA tracking with reference overlays, 64 G1
+  tracking examples with their recorded world translation, matched native
+  IsaacLab/Newton/MuJoCo rollouts, and attributed Metatron hardware footage.
+  GIFs are sized for their displayed resolution, with full-resolution G1
+  videos linked separately.
+* The deployment overview leads with the supported ONNX exporters and the
+  experimental native runtime, includes the simulation telemetry dashboard,
+  and retains the RoboJuDo tutorial as an alternative integration. Runtime
+  prototypes and simulation checks do not constitute hardware qualification.
+* The domain-randomization guide and simulator tutorials explain each
+  backend's friction combine rule and its conversion limits.
+
 November 9, 2026
 ----------------
 

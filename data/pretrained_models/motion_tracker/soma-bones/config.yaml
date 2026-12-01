@@ -12,7 +12,8 @@
   "seed": 0,
   "torch_deterministic": false,
   "overrides": [
-    "simulator.default_robot_friction=0.5"
+    "simulator.default_robot_friction=0.5",
+    "terrain.sim_config.combine_mode=average"
   ],
   "create_config_only": true
 }

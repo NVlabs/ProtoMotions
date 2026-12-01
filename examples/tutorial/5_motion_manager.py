@@ -295,8 +295,8 @@ def main() -> None:
     )  # Simple flat terrain for this motion demo (default is flat)
 
     # Convert friction settings for the specific simulator
-    # Newton requires CombineMode.MAX, IsaacGym requires CombineMode.AVERAGE
-    # This utility handles the conversion automatically
+    # The default combine mode is MAX on every backend. Newton combines only by MAX
+    # and IsaacGym only by AVERAGE; this rewrites the terrain for the backend's rule.
     terrain_config, simulator_cfg = convert_friction_for_simulator(terrain_config, simulator_cfg)
 
     terrain = Terrain(config=terrain_config, num_envs=simulator_cfg.num_envs, device=device)

@@ -436,7 +436,9 @@ class IsaacGymSimulator(Simulator):
         tm_params.transform.p.x = 0
         tm_params.transform.p.y = 0
         tm_params.transform.p.z = 0.0
-        # IsaacGym only supports "average" friction combine mode (PhysX default)
+        # IsaacGym exposes only PhysX's default AVERAGE rule; the default mode is
+        # MAX, and convert_friction_for_simulator rewrote the terrain for AVERAGE
+        # before construction.
         assert (
             self.terrain.sim_config.combine_mode == CombineMode.AVERAGE
         ), "IsaacGym only supports average friction combine mode"
@@ -1511,8 +1513,11 @@ class IsaacGymSimulator(Simulator):
         We create min(num_buckets, num_envs) asset variants and distribute them across environments.
         Matches IsaacLab's approach of creating min(num_buckets, num_envs) samples.
 
-        Both IsaacGym and IsaacLab use "average" friction combine mode (PhysX default):
+        IsaacGym combines by AVERAGE, the PhysX default and the only rule it exposes:
             effective_friction = (robot_friction + terrain_friction) / 2
+        convert_friction_for_simulator rewrote the terrain and the friction ranges for
+        that rule before construction (the config default is MAX; IsaacLab applies the
+        configured mode natively).
 
         Note: IsaacGym only has single friction property (not separate static/dynamic like IsaacLab).
         We use static_friction as the representative value.
@@ -1561,7 +1566,8 @@ class IsaacGymSimulator(Simulator):
             # Use the first body's randomized values for all shapes (simplified approach)
             # For most configs like body_names=[".*"], all bodies get the same randomization anyway
             for shape_prop in shape_props:
-                # Use pre-randomized friction value directly (no adjustment needed - both sims use average mode)
+                # Use the pre-randomized friction value directly: the ranges were
+                # converted for IsaacGym's AVERAGE rule before construction
                 # Note: IsaacGym only has single friction property, not separate static/dynamic
                 shape_prop.friction = (
                     friction_table[i, 0].item()
