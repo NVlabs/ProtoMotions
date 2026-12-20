@@ -1,7 +1,7 @@
 # Deployment qualification and benchmarks
 
 Run from `deployment/` with its Python import path configured as described in
-the [deployment README](../README.md). Model-dependent checks require locally
+the [deployment README](../../README.md). Model-dependent checks require locally
 provided artifacts; none of these tools should send hardware commands.
 
 | Tool | Boundary checked |
