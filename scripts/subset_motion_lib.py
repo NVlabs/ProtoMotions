@@ -64,7 +64,10 @@ def subset_motion_lib(input_path: str, output_path: str, sample_every: int = 200
     frame_indexed_fields = ["gts", "grs", "gvs", "gavs", "dvs", "dps", "contacts"]
     if "lrs" in data and data["lrs"] is not None:
         frame_indexed_fields.append("lrs")
-    
+    # Per-frame goal mask written by scripts/samp_detect_goal_states.py
+    if "goal_states" in data and data["goal_states"] is not None:
+        frame_indexed_fields.append("goal_states")
+
     for field in frame_indexed_fields:
         if field in data and data[field] is not None:
             new_data[field] = data[field][frame_indices]
